@@ -137,6 +137,13 @@ h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;font-weight:900;text
 .tt td small{color:var(--mute);margin-left:4px}
 .tt tr.hot td{background:#fde3d3;font-weight:700;color:#14202e}
 .ttnote{font-size:13px;color:var(--mute);margin:6px 0}
+.wx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:10px}
+.wd{background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px;border-left:6px solid #2e9cdb}
+.wd.cold{border-left-color:#5b6876}
+.wd .d{font-size:14px;font-weight:700}.wd .d small{font-weight:500;color:var(--mute);margin-left:4px}
+.wd .t{font-size:22px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums}
+.wd .w{font-size:14px;margin-top:2px}
+.wxh{font-size:15px;margin:14px 2px 0}
 .kick{margin:6px 0 0;font-size:16px;font-weight:700;color:var(--mute)}
 footer{padding:26px 0 40px;font-size:13px;color:var(--mute)}
 @media(max-width:600px){.gh h2{font-size:19px}}
@@ -169,6 +176,12 @@ footer{padding:26px 0 40px;font-size:13px;color:var(--mute)}
     <div class="tk"><span class="dir back">回程</span><div class="when">12/26（六）· 車次 152</div><div class="route"><b>18:55</b> 左營 → <b>20:40</b> 南港</div><div class="seat">2 車 5D、5E、6D、6E · 標準車廂 4 張</div></div>
   </div>
   <p class="paid">兩趟高鐵都已訂好、已付款。訂位代號在訂票人的高鐵 App／信箱裡。</p>
+  <h3 class="wxh">天氣預報＆穿搭</h3>
+  <div class="wx">
+    <div class="wd"><div class="d">12/24（四）<small>東港＋高雄</small></div><div class="t">19～28°C ☀️</div><div class="w">短袖＋外套</div></div>
+    <div class="wd"><div class="d">12/25（五）<small>高雄</small></div><div class="t">14～26°C 🌤️</div><div class="w">短袖＋外套，晚上加長袖</div></div>
+    <div class="wd cold"><div class="d">12/26（六）<small>高雄</small></div><div class="t">11～17°C 🥶</div><div class="w">長袖＋保暖外套</div></div>
+  </div>
   <details class="bag">
     <summary>左營站行李寄放在哪裡？</summary>
     <ul>

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="安餒甘武鎮雄">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#14202e">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>安餒甘武鎮雄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, practical, like a station wayfinding board
+   IDEA: a metro line map you carry around, food hung on each stop
+   PICTURE: schematic of Red / Orange / Circular LRT with stops that have food
+   COLOUR and TYPE: white ground, KMRT red, orange, LRT green, ink navy; Noto Sans TC
+   LAYOUT: title, map, filters, then station-by-station list */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10141a);--ink:light-dark(#14202e,#e9eef4);--mute:light-dark(#5b6876,#9aa7b4);
+--line:light-dark(#e3e8ee,#26303b);--card:light-dark(#f6f8fa,#18202a);
+--red:#e2231a;--org:#f39200;--lrt:#62a83b;--tra:#4a6fa5;--far:#8a5cb8;--bib:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+header{padding:28px 0 8px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;font-weight:900;text-wrap:balance}
+.sub{color:var(--mute);margin:8px 0 0;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:18px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.mapbox{margin:14px 0 4px;border:1px solid var(--line);border-radius:18px;background:var(--card);padding:6px}
+.mapbox svg{display:block;width:100%;height:auto;max-height:78vh}
+.mapbox text{font:500 12.5px "Noto Sans TC",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3.2px}
+.st{cursor:pointer}.st:focus{outline:none}.st:focus circle.dot,.st:hover circle.dot{stroke-width:4}
+.hint{font-size:13px;color:var(--mute);margin:4px 2px 0}
+.controls{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.search{width:100%;font:16px "Noto Sans TC",sans-serif;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px}
+.search:focus{outline:2px solid var(--org);outline-offset:1px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px}
+.chip{flex:none;font:500 14px "Noto Sans TC",sans-serif;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+.count{font-size:13px;color:var(--mute);margin-top:8px}
+.group{padding:22px 0 6px;border-bottom:1px solid var(--line)}
+.gh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.code{flex:none;font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;border-radius:7px;padding:6px 8px;min-width:44px;text-align:center}
+.gh h2{font-size:22px;margin:0;line-height:1.2}
+.gh small{color:var(--mute);font-size:14px;margin-left:auto;white-space:nowrap}
+.how{font-size:14px;color:var(--mute);margin:-4px 0 10px;padding-left:2px}
+.shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.shop{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.top{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.shop h3{margin:0;font-size:17px;line-height:1.3}
+.walk{flex:none;font:700 14px "Noto Sans TC",sans-serif;white-space:nowrap}
+.meta{font-size:13px;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:12px;border-radius:6px;padding:2px 7px;background:var(--line);color:var(--ink)}
+.tag.bib{background:var(--bib);color:#fff}
+.note{font-size:14px;margin:2px 0 0;padding:8px 10px;border-left:3px solid var(--org);background:var(--bg);border-radius:0 8px 8px 0;white-space:pre-line}
+.go{align-self:flex-start;margin-top:4px;font:500 14px "Noto Sans TC",sans-serif;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:7px 13px;min-height:38px;display:inline-flex;align-items:center}
+.go:hover,.go:focus-visible{background:var(--ink);color:var(--bg)}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+
+.draw{margin-top:18px;padding-top:18px;padding-bottom:18px;border-top:1px solid var(--line)}
+.draw h2{font-size:26px;margin:0 0 10px}
+.modes{display:flex;gap:6px;background:var(--card);border-radius:14px;padding:4px;max-width:420px}
+.mode{flex:1;font:700 15px "Noto Sans TC",sans-serif;border:0;border-radius:10px;padding:10px;min-height:44px;background:transparent;color:var(--ink);cursor:pointer}
+.mode[aria-selected=true]{background:var(--bg);box-shadow:0 1px 4px rgb(0 0 0/.15)}
+.mode:focus-visible,.drawbtn:focus-visible{outline:2px solid var(--org);outline-offset:2px}
+.draw .chips{flex-wrap:wrap}
+.chip.sm{font-size:13px;padding:6px 11px;min-height:36px}
+.chip.pick[aria-pressed=true]{background:var(--org);border-color:var(--org);color:#fff}
+.near{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin:12px 0 0;cursor:pointer}
+.near input{width:20px;height:20px;accent-color:var(--org)}
+.drawbtn{margin-top:12px;font:900 18px "Noto Sans TC",sans-serif;background:var(--red);color:#fff;border:0;border-radius:14px;padding:14px 28px;min-height:52px;cursor:pointer}
+.drawbtn:active{transform:translateY(1px)}
+.result{margin-top:14px;min-height:120px;border:2px dashed var(--line);border-radius:16px;padding:16px}
+.result.on{border-style:solid;border-color:var(--org)}
+.result .ph{color:var(--mute);margin:0}
+.result .big{font-size:clamp(24px,5vw,32px);font-weight:900;line-height:1.15;margin:0}
+.result .sub2{margin:6px 0 10px;color:var(--mute);font-size:15px}
+.tag.cat{background:var(--ink);color:var(--bg)}
+
+.trip{margin:18px 0 6px;padding:16px;border-radius:18px;background:light-dark(#fff4e5,#2a2014);border:1.5px solid var(--org)}
+.trip h2{font-size:24px;margin:0;display:inline}
+.trip summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.trip summary::-webkit-details-marker{display:none}
+.trip summary:focus-visible{outline:2px solid var(--org);outline-offset:4px;border-radius:8px}
+#tcount{font-size:15px;font-weight:500;color:var(--mute)}
+.tog::after{content:"展開";font:700 14px "Noto Sans TC",sans-serif;color:var(--org);border:1.5px solid var(--org);border-radius:999px;padding:5px 12px;white-space:nowrap}
+.trip[open] .tog::after{content:"收合"}
+.trip .tsub{margin-top:10px}
+.tip{margin:-4px 0 12px;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--bg)}
+.tsub{margin:4px 0 12px;color:var(--mute);font-size:14px}
+.trip .shop{background:var(--bg)}
+.how2{font-size:14px;font-weight:500}
+
+.routes{background:light-dark(#eef6ea,#16231a);border-color:var(--lrt)}
+.routes .tog::after{color:var(--lrt);border-color:var(--lrt)}
+.rt{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:10px}
+.rt h3{margin:0 0 2px;font-size:17px}.rt small{color:var(--mute);font-size:13px}
+.stops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.stop{font:500 14px "Noto Sans TC",sans-serif;border:1.5px solid var(--lrt);background:transparent;color:var(--ink);border-radius:999px;padding:6px 11px;min-height:36px;cursor:pointer;text-align:left}
+.stop:disabled{border-color:var(--line);color:var(--mute);cursor:default}
+.arr{color:var(--mute)}
+.star{color:#f2b100}
+.shop.starred{box-shadow:inset 0 0 0 2px #f2b100}
+.gift{background:light-dark(#fff8d6,#2a2610);border-color:#f2b100}
+.gift .tog::after{color:#b88600;border-color:#f2b100}
+.pre{margin:18px 0 6px;padding:16px;border-radius:18px;background:var(--ink);color:var(--bg)}
+.pre h2{font-size:18px;margin:0;font-weight:700;opacity:.85}
+.cd{text-align:center;padding:4px 0 12px}
+.cdnum{font-size:clamp(30px,8vw,46px);font-weight:900;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.cdnum small{font-size:.45em;font-weight:700;margin:0 4px 0 2px;opacity:.8}
+.cdsub{margin:4px 0 0;font-size:14px;opacity:.75}
+.hsr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.tk{background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px;border-left:6px solid #f26722}
+.dir{display:inline-block;font-size:13px;font-weight:700;background:#f26722;color:#fff;border-radius:6px;padding:2px 8px}
+.dir.back{background:#5b6876}
+.when{font-size:14px;color:var(--mute);margin-top:6px}
+.route{font-size:19px;margin-top:2px}.route b{font-size:22px}
+.seat{font-size:14px;margin-top:4px}
+.paid{font-size:13px;opacity:.8;margin:10px 2px 0}
+.bag{margin-top:10px;background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px}
+.bag summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.bag ul{margin:6px 0 4px;padding-left:20px;font-size:14px}.bag li{margin:4px 0}
+.ttw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:6px}
+.ttw h3{font-size:15px;margin:4px 0}
+.tt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tt th{text-align:left;font-size:12px;color:var(--mute);font-weight:500;padding:4px 6px;border-bottom:1px solid var(--line)}
+.tt td{padding:4px 6px;border-bottom:1px solid var(--line)}
+.tt td small{color:var(--mute);margin-left:4px}
+.tt tr.hot td{background:#fde3d3;font-weight:700;color:#14202e}
+.ttnote{font-size:13px;color:var(--mute);margin:6px 0}
+.kick{margin:6px 0 0;font-size:16px;font-weight:700;color:var(--mute)}
+footer{padding:26px 0 40px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.gh h2{font-size:19px}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.pulse{animation:p 1.6s ease-out 2}@keyframes p{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>安餒甘武鎮雄</h1>
+  <p class="kick">高雄吃喝玩樂捷運地圖 · 12/24–12/26</p>
+  <p class="sub" id="sub"></p>
+  <div class="legend">
+    <span><i style="background:var(--red)"></i>捷運紅線</span>
+    <span><i style="background:var(--org)"></i>捷運橘線</span>
+    <span><i style="background:var(--lrt)"></i>環狀輕軌</span>
+    <span><i style="background:var(--tra)"></i>台鐵</span>
+    <span><i style="background:var(--far)"></i>轉乘公車（旗山、美濃、甲仙）</span>
+  </div>
+</header>
+
+<section class="pre" aria-labelledby="pt">
+  <div class="cd">
+    <h2 id="pt">安餒甘武鎮雄・出發倒數</h2>
+    <div class="cdnum" id="cd" aria-live="polite"></div>
+    <p class="cdsub">12/24（四）06:40 南港上車</p>
+  </div>
+  <div class="hsr">
+    <div class="tk"><span class="dir">去程</span><div class="when">12/24（四）· 車次 603</div><div class="route"><b>06:40</b> 南港 → <b>08:50</b> 左營</div><div class="seat">4 車 13D、13E、14D、14E · 標準車廂 4 張</div></div>
+    <div class="tk"><span class="dir back">回程</span><div class="when">12/26（六）· 車次 152</div><div class="route"><b>18:55</b> 左營 → <b>20:40</b> 南港</div><div class="seat">2 車 5D、5E、6D、6E · 標準車廂 4 張</div></div>
+  </div>
+  <p class="paid">兩趟高鐵都已訂好、已付款。訂位代號在訂票人的高鐵 App／信箱裡。</p>
+  <details class="bag">
+    <summary>左營站行李寄放在哪裡？</summary>
+    <ul>
+      <li><b>高鐵左營站：</b>電子寄物櫃共 3 處、75 格。最好找的在 2 樓大廳往台鐵的中央走道上（走到「高鐵市集」伴手禮攤位盡頭，左手邊）；另一處在 5 號出口摩斯漢堡附近。約 30／40／60 元每 3 小時（依大小，網路資料，現場為準）。</li>
+      <li><b>台鐵新左營站：</b>2 處共 56 格，就在高鐵、台鐵中間的連通道和台鐵大廳一帶。</li>
+      <li><b>捷運 R16 左營站：</b>地下 1 樓，近 1 號出口（洗手間旁）和近旅客服務台，共約 120 格，櫃子最多。</li>
+      <li><b>小包包：</b>車站附近全家可用 FamiPort「寄物+」，一天 20 元起，最多 3 天（約一個後背包大小）。</li>
+      <li>耶誕節期間櫃子可能很快滿，8:50 一到就先去寄。</li>
+    </ul>
+  </details>
+  <details class="bag">
+    <summary>台灣好行 9127D 時刻表（高鐵左營 ⇄ 東港鎮海宮）</summary>
+    <p class="ttnote">在高鐵左營站 2 號出口的台灣好行櫃台買票（悠遊卡／一卡通也要先到櫃台登錄），再到 1 樓 1 號月台上車。鎮海宮在「東琉線碼頭站」下車，走約 10 分鐘（估計）。橘色是配合我們高鐵時間比較適合的班次。</p>
+    <div class="ttw">
+      <div><h3>去程：高鐵左營 → 東港</h3><table class="tt"><thead><tr><th>高鐵左營站 發車</th><th>東琉線碼頭站 抵達</th></tr></thead><tbody><tr><td>08:00</td><td>08:50</td></tr><tr><td>08:15</td><td>09:05</td></tr><tr><td>08:30</td><td>09:20</td></tr><tr><td>09:00</td><td>10:00<small>（繞鹽琉線）</small></td></tr><tr class="hot"><td>09:30</td><td>10:30<small>（繞鹽琉線）</small></td></tr><tr class="hot"><td>10:00</td><td>10:50</td></tr><tr><td>10:30</td><td>11:20</td></tr><tr><td>11:00</td><td>11:50</td></tr><tr><td>11:30</td><td>12:20</td></tr><tr><td>12:00</td><td>12:50</td></tr><tr><td>12:30</td><td>13:20</td></tr><tr><td>13:00</td><td>13:50</td></tr><tr><td>13:30</td><td>14:20</td></tr><tr><td>14:00</td><td>14:50</td></tr><tr><td>14:30</td><td>15:30<small>（繞鹽琉線）</small></td></tr><tr><td>15:00</td><td>15:50</td></tr><tr><td>15:30</td><td>16:20</td></tr><tr><td>16:30</td><td>17:20</td></tr><tr><td>17:00</td><td>17:50</td></tr><tr><td>17:30</td><td>18:20</td></tr></tbody></table></div>
+      <div><h3>回程：東港 → 高鐵左營</h3><table class="tt"><thead><tr><th>東琉線碼頭站 發車</th><th>高鐵左營站 抵達</th></tr></thead><tbody><tr><td>08:43</td><td>09:33</td></tr><tr><td>09:43</td><td>10:33</td></tr><tr><td>09:58</td><td>10:48</td></tr><tr><td>10:13</td><td>11:03</td></tr><tr><td>11:13</td><td>12:03</td></tr><tr><td>11:43</td><td>12:33</td></tr><tr><td>12:13</td><td>13:03</td></tr><tr><td>12:43</td><td>13:33</td></tr><tr><td>13:13</td><td>14:03</td></tr><tr><td>13:28</td><td>14:18</td></tr><tr><td>13:43</td><td>14:33</td></tr><tr><td>14:13</td><td>15:13</td></tr><tr><td>14:43</td><td>15:33</td></tr><tr class="hot"><td>15:13</td><td>16:03</td></tr><tr><td>15:43</td><td>16:43</td></tr><tr><td>16:43</td><td>17:43</td></tr><tr><td>16:58</td><td>17:48</td></tr><tr><td>17:13</td><td>18:03</td></tr><tr><td>18:13</td><td>19:13</td></tr><tr><td>18:43</td><td>19:33</td></tr></tbody></table></div>
+    </div>
+    <p class="ttnote">東港轉運站約比東琉線碼頭晚 5 分鐘（去程）／早 5 分鐘（回程）。假日和連假容易塞車誤點，官網建議搭高鐵前 2–3 小時就上車：12/26 要趕 18:55 的高鐵，最晚搭 15:13。車資官網列現金 61、電子票證 53 元（未註明全／半票）。時刻以台灣好行官網為準。</p>
+  </details>
+</section>
+
+<details class="trip" id="tripbox">
+  <summary><h2 id="tt">行程候選 <span id="tcount"></span></h2><span class="tog" aria-hidden="true"></span></summary>
+  <p class="tsub">想去的廟宇、展覽、體驗活動和聖誕節活動，放在一起看。資料來自你整理的資訊，活動時間出發前再看一下官網。</p>
+  <p class="tip">住宿小建議（瓜的同事）：住在捷運站附近，例如左營、美麗島，跑景點很方便。</p>
+  <div class="shops" id="trip"></div>
+</details>
+
+<details class="trip gift" id="giftbox" open>
+  <summary><h2>伴手禮必去 <span class="gc"></span></h2><span class="tog" aria-hidden="true"></span></summary>
+  <p class="tsub">回家前記得買的伴手禮店。</p>
+  <div class="shops" id="gift"></div>
+</details>
+
+<details class="trip routes" id="routebox">
+  <summary><h2>在地人私房路線 <span class="rc"></span></h2><span class="tog" aria-hidden="true"></span></summary>
+  <p class="tsub">點站名會在下面的清單裡搜尋那個地點。灰色的是還沒查到地址的店。</p>
+  <div id="routes"></div>
+</details>
+
+<div class="mapbox"><svg id="map" viewBox="-44 0 464 600" role="img" aria-label="高雄捷運與輕軌路線示意圖，標出有美食的車站"></svg></div>
+<p class="hint">點地圖上的車站，就會只顯示那一站附近的店。圓點越大，那站的店越多。</p>
+</div>
+
+<section class="wrap draw" aria-labelledby="dt">
+  <h2 id="dt">今天吃什麼？</h2>
+  <div class="modes" role="tablist">
+    <button class="mode" role="tab" id="m1" aria-selected="true">完全沒想法</button>
+    <button class="mode" role="tab" id="m2" aria-selected="false">有想吃的類型</button>
+  </div>
+  <div id="pickcats" class="chips" hidden></div>
+  <label class="near"><input type="checkbox" id="useFilter"> 只從下面目前篩選的結果裡抽（例如先點某一站）</label>
+  <button class="drawbtn" id="drawbtn">抽一間</button>
+  <div class="result" id="result" aria-live="polite"><p class="ph">按「抽一間」，讓籤筒幫你決定。</p></div>
+</section>
+
+<div class="controls"><div class="wrap">
+  <input class="search" id="q" type="search" placeholder="搜尋店名、區域或站名（例如：鹽埕、肉燥、美麗島）" aria-label="搜尋">
+  <div class="chips" id="chips" role="group" aria-label="篩選"></div>
+  <div class="chips" id="cats" role="group" aria-label="食物分類"></div>
+  <div class="count" id="count" aria-live="polite"></div>
+</div></div>
+
+<main class="wrap" id="list"></main>
+
+<div class="wrap"><footer>
+步行分鐘數是依店家地址推算的估計值，實際以導航為準。點「導航」會用 Google 地圖開啟並查店名與地址。旗山、美濃、甲仙的公車班次少，出發前請先查好時刻表。必比登標示依 2026 年米其林必比登推介名單。
+</footer></div>
+
+<script>
+{
+const S={
+ RK1:{n:'岡山車站',c:'RK1',l:'red',x:210,y:22},
+ R22A:{n:'橋頭糖廠',c:'R22A',l:'red',x:210,y:58},
+ R19:{n:'楠梓加工區',c:'R19',l:'red',x:210,y:88},
+ R16:{n:'左營',c:'R16',l:'red',x:210,y:112},
+ R15:{n:'生態園區',c:'R15',l:'red',x:210,y:136},
+ R14:{n:'巨蛋',c:'R14',l:'red',x:210,y:162},
+ R13:{n:'凹子底',c:'R13',l:'red',x:210,y:194},
+ R12:{n:'後驛',c:'R12',l:'red',x:210,y:226},
+ R11:{n:'高雄車站',c:'R11',l:'red',x:210,y:256},
+ R10:{n:'美麗島',c:'R10/O5',l:'red',x:210,y:318},
+ R9:{n:'中央公園',c:'R9',l:'red',x:210,y:358},
+ R8:{n:'三多商圈',c:'R8',l:'red',x:210,y:394},
+ R7:{n:'獅甲',c:'R7',l:'red',x:210,y:418},
+ R6:{n:'凱旋',c:'R6',l:'red',x:210,y:440},
+ R5:{n:'前鎮高中',c:'R5',l:'red',x:210,y:500},
+ R3:{n:'小港',c:'R3',l:'red',x:210,y:548},
+ O7:{n:'文化中心',c:'O7',l:'org',x:290,y:318},
+ O1:{n:'西子灣',c:'O1',l:'org',x:0,y:318},
+ O2:{n:'鹽埕埔',c:'O2',l:'org',x:92,y:318},
+ O4:{n:'市議會',c:'O4',l:'org',x:150,y:318},
+ O6:{n:'信義國小',c:'O6',l:'org',x:252,y:318},
+ O12:{n:'鳳山',c:'O12',l:'org',x:362,y:318},
+ O10:{n:'衛武營',c:'O10',l:'org',x:312,y:318},
+ O11:{n:'鳳山西',c:'O11',l:'org',x:342,y:318},
+ O14:{n:'鳳山國中',c:'O14',l:'org',x:396,y:352},
+ O13:{n:'大東',c:'O13',l:'org',x:394,y:318},
+ C7:{n:'軟體園區',c:'C7',l:'lrt',a:72},
+ C8:{n:'高雄展覽館',c:'C8',l:'lrt',a:110},
+ C12:{n:'駁二大義',c:'C12',l:'lrt',a:157},
+ C13:{n:'駁二蓬萊',c:'C13',l:'lrt',a:167},
+ C14:{n:'哈瑪星',c:'C14',l:'lrt',a:186},
+ C16:{n:'文武聖殿',c:'C16',l:'lrt',a:203},
+ C17:{n:'鼓山區公所',c:'C17',l:'lrt',a:210},
+ C21:{n:'美術館',c:'C21',l:'lrt',a:218},
+ C22:{n:'聯合醫院',c:'C22',l:'lrt',a:228},
+ C26:{n:'大順民族',c:'C26',l:'lrt',a:262},
+ C30:{n:'科工館',c:'C30',l:'lrt',a:318},
+ C33:{n:'衛生局',c:'C33',l:'lrt',a:16},
+ C23:{n:'龍華國小',c:'C23',l:'lrt',a:238},
+ C28:{n:'高雄高工',c:'C28',l:'lrt',a:292},
+ C2:{n:'凱旋瑞田',c:'C2',l:'lrt',a:52},
+ C5:{n:'夢時代',c:'C5',l:'lrt',a:92},
+ C10:{n:'光榮碼頭',c:'C10',l:'lrt',a:124},
+ C11:{n:'真愛碼頭',c:'C11',l:'lrt',a:146},
+ TRA:{n:'台鐵左營（舊城）',c:'台鐵',l:'tra',x:132,y:150},
+ QS:{n:'旗山',c:'轉乘',l:'far',x:340,y:96,how:'搭到捷運左營站（或高鐵左營站），轉搭「旗美國道快捷 E01」到旗山轉運站，車程約 1 小時，再步行到老街。'},
+ MN:{n:'美濃',c:'轉乘',l:'far',x:392,y:64,how:'捷運左營站（高鐵左營站）搭「旗美國道快捷 E01」直達美濃站，車程約 1 小時 15 分，再步行或騎 YouBike。'},
+ JX:{n:'甲仙',c:'轉乘',l:'far',x:392,y:128,how:'先照旗山的方式到旗山轉運站，再轉搭往甲仙的高雄客運，班次很少，一定要先查時刻表。'},
+ DS:{n:'九曲堂',c:'轉乘',l:'far',x:400,y:410,how:'搭台鐵到九曲堂站（從高雄車站或鳳山站上車），下車後步行約 20 分鐘，或搭計程車。'},
+ SS:{n:'壽山',c:'轉乘',l:'far',x:-30,y:250,how:'搭輕軌到文武聖殿站，轉公車 56 路上山；觀景台也可以搭計程車上去。'},
+ QJ:{n:'旗津',c:'轉乘',l:'far',x:-30,y:390,how:'捷運西子灣站步行到鼓山渡輪站，搭渡輪約 5 分鐘到旗津；假日棧貳庫旁也有渡輪。'},
+ FG:{n:'佛陀紀念館',c:'轉乘',l:'far',x:120,y:84,how:'高鐵左營站／捷運左營站搭「哈佛快線 E02」直達。'},
+ HM:{n:'紅毛港',c:'轉乘',l:'far',x:150,y:548,how:'捷運小港站（或前鎮高中站）轉公車或計程車。'},
+ NS:{n:'鳥松',c:'轉乘',l:'far',x:300,y:200,how:'附近沒有捷運站，從捷運後驛站或高雄車站搭計程車約 15–20 分鐘（估計）；也可以開車。'},
+ DG:{n:'東港（屏東）',c:'轉乘',l:'far',x:330,y:575,how:'在高鐵左營站 2 號出口的台灣好行櫃台買票（悠遊卡／一卡通也要先到櫃台登錄），1 樓 1 號月台搭「9127D 大鵬灣琉球線」，約 50 分鐘到「東琉線碼頭站」，下車走約 10 分鐘（估計）。'},
+ HN:{n:'湖內',c:'轉乘',l:'far',x:300,y:22,how:'捷運到岡山車站，轉搭台鐵往北到大湖站，下車後約 10–15 分鐘路程（建議搭計程車）。'}
+};
+const E={cx:205,cy:340,rx:160,ry:128};
+for(const k in S){const s=S[k];if(s.a!=null){const r=s.a*Math.PI/180;s.x=E.cx+E.rx*Math.cos(r);s.y=E.cy+E.ry*Math.sin(r)}}
+const COL={red:'var(--red)',org:'var(--org)',lrt:'var(--lrt)',tra:'var(--tra)',far:'var(--far)'};
+const LN={red:'紅線',org:'橘線',lrt:'輕軌',tra:'台鐵',far:'轉乘'};
+
+/* [店名, 區, 站, 步行分, 地址, 必比登?, 來源, 筆記] */
+const D=[
+["北港蔡三代筒仔米糕", "鹽埕", "O2", 8, "鹽埕區河西路167號", 1, "100,在,串", "必點：筒仔米糕＋蒸蛋湯\n蒸蛋湯好吃"],
+["鴨肉珍", "鹽埕", "O2", 5, "鹽埕區五福四路258號", 0, "100,在,瓜,串", "必點：鴨肉飯＋綜合下水湯\n瓜的同事：要去鹽埕的話比較方便，但鴨肉飯有加滷肉"],
+["港園牛肉麵", "鹽埕", "C11", 6, "鹽埕區大成街55號", 0, "100,巷,在,串", "必點：牛肉乾拌麵＋清湯"],
+['阿進切仔麵','鹽埕','O2',6,'鹽埕區瀨南街148號',0,'100,巷'],
+["冬粉王", "鹽埕", "C16", 6, "鹽埕區七賢三路168號", 0, "100,巷,串", "必點：冬粉湯＋肉燥飯"],
+['金溫州餛飩大王','鹽埕','O2',4,'鹽埕區新樂街163巷1號',0,'100,巷'],
+["高雄婆婆冰（創始店）", "鹽埕", "O2", 7, "鹽埕區七賢三路135號", 0, "100,瓜,串", "必點：水果剉冰（不要煉乳）\n瓜的同事：冬天有烤麻糬草莓雪花冰，很推！薑汁番茄也推薦"],
+['樺達奶茶（鹽埕總店）','鹽埕','O2',1,'鹽埕區新樂街101號（2號出口旁）',0,'100'],
+["巴堂蜂蜜蛋糕", "鹽埕", "O2", 3, "鹽埕區大勇路127號", 0, "100,友", "網友：除了蜂蜜蛋糕，也會買蜂巢蛋糕，自己很喜歡吃"],
+["鴨肉本", "鹽埕", "C16", 6, "鹽埕區富野路107號", 0, "100,線"],
+["李家圓仔湯（圓仔冰）", "鹽埕", "O2", 4, "鹽埕區五福四路234號", 0, "巷,友", "很傳統口味的圓仔冰，高雄消暑必吃"],
+['郭家肉粽','鹽埕','O2',5,'鹽埕區北斗街19號',0,'巷'],
+['五十年杏仁茶','鹽埕','O2',6,'鹽埕區瀨南街223號',0,'蔡'],
+['堀江麵','鹽埕','O2',6,'鹽埕區瀨南街',0,'私',"乾麵：要提醒老闆娘加胡椒，跟桌上的胡椒不一樣\n甘蔗燻雞：必點，招牌之一\n鹽水雞也好吃\n土魠魚粥：被麵店耽誤的粥，飯湯口感，鮮香\n燙青菜：拌上老闆娘的肉燥，一絕"],
+['渡船頭海之冰','鼓山','O1',3,'鼓山區濱海一路76號',0,'100'],
+['牛老大涮牛肉（高雄總店）','前金','O4',3,'前金區自強二路18號',1,'100,蔡,在','牛肉火鍋推薦總店，一定要訂位'],
+['昭明海產家庭料理','前金','O4',7,'前金區自強一路53號',1,'100'],
+["興隆居", "前金", "O4", 6, "前金區六合二路186號", 0, "100,巷,在,租,串", "必點：湯包＋燒餅夾酸菜"],
+["永筵小館", "前金", "O4", 10, "前金區成功一路528號", 1, "100,私,友", "米其林、必比登雙料得主，2025 年獲米其林最年輕主廚大獎\n家常菜但功力十足，底蘊豐厚\n豪邁直爽的老闆娘是招牌特色\n網友（BTS 高雄六天五夜）：本次最愛！點菜女王非常熱情，還推薦了很多私藏咖啡廳（如是、14克咖啡）；蔬菜刀工了得"],
+["前金肉燥飯", "前金", "R9", 6, "前金區大同二路26號", 1, "100,巷,在,串", "必點：肉燥飯＋半熟鴨蛋＋魚皮湯"],
+['咕嚕咕嚕家（成功創始店）','前金','R9',10,'前金區成功一路260號',0,'100'],
+["老江紅茶牛奶（南台總店）", "新興", "R9", 6, "新興區南台路51號（24 小時）", 0, "100,巷,蔡,在,線,友", "點總匯三明治＋奶茶；蛋要半熟會大爆漿，不要穿白衣服吃"],
+['鄭老牌木瓜牛奶','新興','R10',3,'新興區六合夜市內',0,'100,巷'],
+["六合夜市莊記海產粥", "新興", "R10", 3, "新興區六合夜市內", 0, "100,蔡,串", "必點：海產粥"],
+["米院子油飯", "新興", "R10", 8, "新興區南海街30號", 1, "100,串", "必點：油飯＋半熟蛋"],
+["春蘭割包", "新興", "O6", 5, "新興區復興一路5號", 1, "100,串", "必點：焢肉割包"],
+['阿霞燒肉飯','新興','O6',6,'新興區復興一路70號',0,'100'],
+['鮨毅','新興','O6',8,'新興區林森路一帶（請以導航為準）',0,'私',"頂級日料，菜單隨季節變化\n以日式 Omakase 來說性價比非常高，包廂隱密\n白鰻魚一定要吃\n季節對的話，香箱蟹不要錯過"],
+['柏弘肉燥・過魚湯','苓雅','R9',12,'苓雅區青年一路167-2號',0,'100,巷,在','肉燥飯推薦弘記或柏弘'],
+['厚得福湯包','苓雅','R8',10,'苓雅區自強三路156號',0,'100,巷'],
+['老二腿庫飯','苓雅','R8',8,'苓雅區興中二路118號',0,'100,蔡'],
+['吳寶春麥方店（高雄店）','苓雅','R8',12,'苓雅區四維三路19號',0,'100'],
+["國秀食堂（國秀小吃專門店）", "苓雅", "R8", 10, "苓雅區四維三路134號（忠孝路口）", 0, "100,私,在,友", "不好訂位，但絕對值得一試；每個月換菜單\n烤物必點：櫛瓜、雞心、雞肉串、豬頭皮\n豬排三明治千萬不要錯過，還有生火腿吉拿棒\n黑板上有每月新菜；看到蒸蛋一定要點，每次口味都不一樣\n喜歡吃魚的來這裡不會失望\n網友（BTS 高雄六天五夜）：本次最驚喜，菜色創意度很高，烤物也很讚"],
+["正牌白糖粿", "前鎮", "R8", 10, "前鎮區興中二路與自強一路口", 0, "100,串,友", "必點：白糖粿\n網友（BTS 高雄六天五夜）：願意稱它全台最強白糖粿"],
+["菜粽李", "苓雅", "C10", 6, "苓雅區成功一路159號", 1, "100,串", "必點：菜粽＋味噌湯"],
+['泰元 THAIYUAN','苓雅','C10',7,'苓雅區苓雅二路53號',1,'100,在'],
+['苓雅油煎肉圓','苓雅','C10',8,'苓雅區文武三街55號',0,'100'],
+['陳 50 年老店老牌白糖粿','苓雅','C10',8,'苓雅區自強三路與苓雅二路口',0,'100'],
+['碳佐麻里精品燒肉（高雄時代店）','前鎮','C5',3,'前鎮區時代南一路85號',0,'100'],
+['小燉食室','前鎮','C2',12,'前鎮區廣西路226號',1,'100'],
+['侯記鴨肉飯','三民','R11',12,'三民區自強一路201號',1,'100,巷'],
+['老周冷熱飲','三民','R11',10,'三民區三民街26號',0,'100'],
+['鄧家粉圓冰','三民','R12',10,'三民區立德街1巷2號',0,'巷'],
+['良佳豬腳','三民','C28',12,'三民區陽明路229號',1,'100'],
+['貳哥食堂','鼓山','C23',8,'鼓山區青海路145號',1,'100'],
+['茶六燒肉堂（博愛店）','左營','R13',5,'左營區博愛二路238號（4 號出口）',0,'100'],
+['弘記肉燥飯舖','左營','R14',8,'左營區立文路96號',1,'100,在','肉燥飯推薦弘記或柏弘'],
+['三牛牛肉麵','左營','TRA',8,'左營區勝利路85號',0,'100'],
+["盛福雲吞（原汾陽餛飩創始老店）", "左營", "TRA", 10, "左營區左營大路84號", 0, "100,在,左", "餛飩跟一般店家不太一樣，有這裡的特色"],
+['北平楊寶寶蒸餃','楠梓','R19',12,'楠梓區朝明路106號',1,'100'],
+['橋仔頭黃家肉燥飯（總店）','橋頭','R22A',5,'橋頭區橋南路106號',1,'100'],
+['廖記米糕','橋頭','R22A',5,'橋頭區橋南路119號',1,'100'],
+['舊市羊肉','岡山','RK1',15,'岡山區河華路111號（可轉搭計程車）',1,'100'],
+['湖東牛肉館','湖內','HN',0,'湖內區中山路一段107號',1,'100'],
+['鳳邑麵線','鳳山','O12',12,'鳳山區安寧街2巷8號',0,'100'],
+['老牌周燒肉飯','鳳山','O11',12,'鳳山區新富路416號',0,'100'],
+['橋邊香腸攤','鳳山','O13',8,'鳳山區（大東濕地公園、黃埔公園附近）',0,'100'],
+['秀明豬心冬粉','旗山','QS',0,'旗山區永平街41號',1,'100'],
+['旗山紅糟肉','旗山','QS',0,'旗山區延平一路435號',0,'100'],
+['朝林冰果室','旗山','QS',0,'旗山老街（旗山天后宮旁）',0,'100'],
+['阿香的廚房 Ibu Kitchen','美濃','MN',0,'美濃區中山路二段629號',1,'100'],
+['美濃林家粄條','美濃','MN',0,'美濃區美興街25號',0,'100'],
+['秀宜粄條','美濃','MN',0,'美濃區美興街23號（週三休）',0,'100'],
+['三冠王芋冰城','甲仙','JX',0,'甲仙區文化路47號',0,'100'],
+['甲仙小奇芋冰老店','甲仙','JX',0,'甲仙區（甲仙國小對面）',0,'100'],
+["寬來順早餐店", "左營", "TRA", 15, "左營區中華一路5-14號（果貿社區）", 0, "在,租"],
+['台南旺','前金','R10',8,'前金區六合二路187號（海鮮料理，需訂位）',0,'在'],
+['月娥鴨肉','前金','O4',6,'前金區自強二路72號',0,'在'],
+["正宗鴨肉飯", "左營", "R14", 10, "左營區裕誠路245號", 0, "在,瓜", "瓜的同事：比較推薦這家"],
+['冬瓜與胖子','前鎮','R6',12,'前鎮區英德街784巷12號',0,'在'],
+['龍鶴家','鼓山','C21',12,'鼓山區青海路277號',0,'在'],
+["小暫渡米糕四神湯", "前金", "R10", 10, "前金區自立二路19號", 0, "在,租"],
+["肉粽泰", "鹽埕", "O2", 6, "鹽埕區新興街289號", 0, "在,串", "必點：肉粽、碗粿、豬腳湯或四神湯"],
+['小西門燉肉飯','鹽埕','O2',5,'鹽埕區鹽埕街43號',0,'在'],
+['香港發財燒臘','三民','R13',15,'三民區明仁路22號（明仁店）',0,'在'],
+["南豐滷肉飯", "苓雅", "R8", 8, "苓雅區自強三路139號", 0, "在,串", "必點：魯肉飯＋獅子頭（在自強夜市）"],
+["鴨肉和", "三民", "R11", 12, "三民區建國三路395-1號", 0, "在,租", "鴨肉推薦這家，肉比較香"],
+['中堂燒肉','左營','R14',12,'左營區富民路426號（富民店）',0,'在'],
+['阿蓮河粉','苓雅','C10',8,'苓雅區自強三路105號',0,'在'],
+['大圓環三代春捲','新興','R10',3,'新興區中山橫路1號',0,'在'],
+["香茗茶行（香茗奶茶）", "鹽埕", "O2", 5, "鹽埕區五福四路264號（電話 07-533-8242）", 0, "在,瓜", "佳芸也推薦；週五 10:00 開始營業（其他天出發前確認）"],
+['大木櫥滷味','新興','R10',8,'新興區六合路176號',0,'在'],
+['黑乾溫州餛飩大王','鹽埕','O2',5,'鹽埕區大仁路213號',0,'在'],
+['蘭州現拉麵','新興','R9',10,'新興區青年一路176巷12號',0,'在'],
+['成男生碗粿肉粽店','苓雅','C10',6,'苓雅區成功一路169號',0,'在'],
+['旗山郭家當歸鴨','旗山','QS',0,'旗山區中山路6號',0,'在'],
+['洪家當歸鴨','旗山','QS',0,'旗山區延平一路670號',0,'在'],
+['老爺麵線臭豆腐','前金','O4',10,'前金區明星街142號',0,'在'],
+['麵Power 鍋燒意麵（復興創始店）','新興','O6',6,'新興區復興一路62號',0,'在','鍋燒意麵推薦這家'],
+['快義點 PrestoPasta','左營','C23',5,'左營區富國路60號（龍華市場 92 攤）',0,'在','龍華市場裡的義大利麵'],
+['漩渦 Mess Up 餐酒館','鼓山','C14',3,'鼓山區臨海二路8號',0,'在'],
+['七美望安海產店','苓雅','C10',8,'苓雅區海邊路75號',0,'在','海鮮熱炒推薦'],
+['大韓食堂','新興','O6',6,'新興區復興一路85號',0,'在'],
+['渣壽司（金鼎旗艦店）','三民','C26',18,'三民區金鼎路291號',0,'在'],
+['幕府壽司（英雄店）','苓雅','R9',6,'苓雅區五福三路117號（高雄女中對面）',0,'在'],
+['不老壽司（立文店）','左營','R14',5,'左營區立文路77號',0,'100,在'],
+['BITCH Fry-Fry','左營','R14',5,'左營區新上街307巷9號（巨蛋 4 號出口）',0,'在'],
+['東泰鮮','苓雅','O7',10,'苓雅區文橫二路29之3號',0,'在','泰式便當店，不是餐廳'],
+["首爾韓國食堂", "苓雅", "O7", 7, "苓雅區林泉街27號", 0, "在,線"],
+['韓月食堂（大順店）','左營','C22',8,'左營區大順一路540號',0,'在'],
+['ARTHOUSE 畫坊 西子灣','鼓山','O1',12,'鼓山區哨船街51號2樓',0,'在'],
+['華喜控肉飯','前鎮','R6',20,'前鎮區瑞隆路469號（離站較遠，可騎 YouBike）',0,'在'],
+['林桑の湯餡餅','鳳山','O11',20,'鳳山區青年路二段504號（離站較遠，可騎 YouBike）',0,'在'],
+['中崙（青年）夜市','鳳山','C33',12,'鳳山區中崙一路77號（週四至週日 17:00–23:00）',0,'在','在地人最推的夜市'],
+['六姐傳統飯糰特製蛋餅','鹽埕','O2',6,'鹽埕區大智路130號',0,'在','粉漿蛋餅早餐推薦'],
+['尚芳土魠魚羹','鹽埕','C16',6,'鹽埕區富野路72號',0,'在'],
+["順治杏仁茶", "苓雅", "R8", 12, "苓雅區三多二路396號", 0, "在"],
+["港仔大佬（之籠的傳人）", "新興", "R10", 8, "新興區尚信街66號（苓雅一路舊址已搬遷）", 0, "在"],
+["一品鴨莊", "苓雅", "R8", 6, "苓雅區興中一路66號", 0, "在"],
+["吳家豬血大腸湯", "鼓山", "C17", 8, "鼓山區鼓山二路214之2號", 0, "在", "也叫吳家50年老店豬血湯，有炒米粉"],
+["花小豬正宗韓式烤肉", "前金", "R9", 8, "前金區光明街3號", 0, "在"],
+["金聯發奶茶", "鹽埕", "O2", 6, "鹽埕區瀨南街162號", 0, "在"],
+["牛老二牛肉麵館（興中本店）", "苓雅", "R8", 8, "苓雅區興中二路83號", 0, "在"],
+["清溪小吃部", "三民", "R11", 8, "三民區三鳳中街80之1號（三鳳中街市場內）", 0, "在", "米糕、鹹湯圓"],
+["瑞竹老店肉圓", "鳳山", "O13", 15, "鳳山區瑞竹路154號（離站較遠，可騎 YouBike）", 0, "在"],
+["株式串社", "前鎮", "R8", 5, "前鎮區林森三路193巷2號", 0, "在", "三多商圈巷內的串燒"],
+["夜葉食堂（建工店）", "三民", "C28", 8, "三民區建工路499之2號", 0, "在"],
+["義·食光", "左營", "R13", 10, "左營區明誠二路261巷28號", 0, "在", "有地窖座位的義式餐廳；近期營業狀態未確認，出發前先查"],
+["古早味碳烤", "三民", "R12", 12, "三民區大昌二路155號", 0, "在"],
+["約翰碳烤三明治", "苓雅", "C33", 15, "苓雅區光華二路400號（光華夜市）", 0, "在"],
+["宗藥燉排骨（光華藥膳排骨）", "前鎮", "C33", 15, "前鎮區光華二路427號", 0, "在", "招牌寫「光華老店藥膳排骨」的是這家；外送平台上的「光華藥燉排骨」在苓雅區林西街136號"],
+["五甲蝦米飯", "鳳山", "R5", 20, "鳳山區自強二路43號（五甲自強夜市，可騎 YouBike）", 0, "在"],
+["六合鐵板沙威瑪", "新興", "R10", 3, "新興區六合二路42之1號前（六合夜市，夾娃娃機店前）", 0, "在"],
+["庄腳囝仔雞肉飯（前鎮店）", "前鎮", "R5", 12, "前鎮區公正路142號", 0, "在", "前鎮店最好吃"],
+["港都牛肉麵", "鳳山", "O12", 5, "鳳山區中山路90號", 0, "在"],
+["鍋富城鍋燒專賣（瑞隆店）", "前鎮", "R6", 15, "前鎮區隆興街148之2號", 0, "在"],
+["UNCLE SHAWN 燒肉餐酒館", "左營", "R13", 8, "左營區明誠二路316號2樓（訂位 0927-888-111）", 0, "在"],
+["Phở Wild 越野河粉（左營店）", "左營", "R14", 10, "左營區裕誠路297號", 0, "在", "另有前鎮一心店：一心二路118號"],
+["黃記小南碗粿", "前金", "O4", 5, "前金區自強二路89號", 0, "在,租", "聽說是從台南過去的"],
+["Her呷雞蛋糕", "苓雅", "O7", 12, "苓雅區四維二路165號（林德官公有市場入口旁）", 0, "在", "當天口味看 IG @hereat_2019"],
+["龍泰（原泰泰我要小港店）", "小港", "R3", 8, "小港區小港路148號", 0, "在", "泰泰我要西子灣店已歇業"],
+["科工館「印象深刻」電腦刻印體驗", "三民", "C30", 5, "三民區九如一路720號（科工館 2 樓動力機械廳西側長廊）", 0, "行", "週二至週日 9:00–12:20、13:00–16:20，週一休館\n要先買科工館門票；純文字刻印 40 元，客製或有圖案的 80 元（含前 15 分鐘，之後每 10 分鐘加 40 元）\n現場只收悠遊卡、一卡通、LINE Pay"],
+["三和瓦窯 DIY 體驗（Klook）", "大樹", "DS", 0, "大樹區竹寮路95號（從舊鐵橋濕地公園內進入）", 0, "行", "百年窯廠，Klook 上砌磚或彩繪杯墊每項 250 元，限假日\n購買後 60 天內可兌換；評論說砌磚約需 2 小時以上"],
+["萬興宮", "前金", "O4", 10, "前金區成功一路325號", 0, "行", "壯觀的 3D 龍彩繪，聽說月老也很靈"],
+["三鳳宮", "三民", "R11", 10, "三民區河北二路134號", 0, "行", "IG 有名的紅燈籠海，早晚都好拍"],
+["玉皇宮", "三民", "R11", 12, "三民區河北二路218號", 0, "行", "愛河旁的天公廟，隱密但很絢麗"],
+["聖誕生活節・中央公園（12/19–12/27）", "新興", "R9", 1, "中央公園（捷運中央公園站 1 號出口）", 0, "行,瓜", "每天 17:30–24:00 點燈，主燈雪花秀每 30 分鐘一場；26 公尺「星光之冠」主燈＋八大燈區\n12/19–12/27 聖誕黃金週市集，12/25、12/26 加碼音樂演出\n12/24 平安夜首選\n瓜的同事：歷年都有活動，沒有新北耶誕城那麼盛大，人會很多，但蠻美的"],
+["高流聖誕趴・高雄流行音樂中心", "鹽埕", "C11", 3, "鹽埕區真愛路1號", 0, "行", "每天 17:30–22:30「粉勾 TREE」點燈與音樂秀\n12/25、12/26：金光糖果市集 15:00–21:00；聖誕市集與免費舞台演出 16:00–21:00\n建議 12/25–26 白天逛高流，晚上再去中央公園賞燈\n旋轉木馬只能拍照不能搭；演出時段出發前看官網"],
+["夢時代 Purple Wish 聖誕樹", "前鎮", "C5", 3, "前鎮區中華五路789號", 0, "行", "聖誕期間常態展出"],
+["漢神巨蛋 酷洛米聖誕樹", "左營", "R14", 3, "左營區博愛二路777號", 0, "行,瓜", "聖誕期間常態展出\n瓜的同事：有點普通，除非順路去瑞豐夜市或特別喜歡酷洛米，可以 pass"],
+["衛武營北廣場 聖誕月市集", "鳳山", "O10", 5, "鳳山區三多一路1號（衛武營國家藝術文化中心北廣場）", 0, "行", "週末下午才有市集"],
+["皮克斯世界巡迴展 Mundo Pixar（12/18–2027/4/18）", "前鎮", "C8", 3, "前鎮區成功二路39號（高雄展覽館，海邊路與成功二路口）", 0, "友", "13 個 1:1 電影場景展間：玩具總動員、汽車總動員、怪獸電力公司、腦筋急轉彎、海底總動員、可可夜總會等\n週一、三、四 10:00–21:50（20:00 最後入場）；週五至日與國定假日 10:00–22:50（21:00 最後入場）；週二休館\n早鳥單人 850 元（原價 950）、雙人 1,650 元（原價 1,900）；只在 Klook 販售，早鳥送限量鑰匙圈盲盒\n要選場次，提早 15 分鐘到；不能再入場、不能帶食物飲料和腳架"],
+["瑞豐夜市", "左營", "R14", 3, "左營區裕誠路與南屏路口（巨蛋站附近）", 0, "瓜,左,串,友", "必點：天使雞排、曾氏福建炒麵、臭豆腐、地瓜球、檸檬愛玉、烤玉米\n可麗餅超好吃，他覺得是全台最好吃\n在地人逛瑞豐，六合比較多觀光客\n不是每天都有開，出發前先查營業日\n逛完舊左營，晚上還有體力可以來逛\n網友（BTS 高雄六天五夜）：演唱會後去逛，意外買到好吃的滷鴨血"],
+["駁二藝術特區", "鹽埕", "O2", 8, "鹽埕區大勇路1號", 0, "瓜,行,線", "推薦可以去\n晚上逛起來更 chill\n瓜的同事：必去！"],
+["西子灣", "鼓山", "O1", 15, "鼓山區蓮海路（西子灣風景區、中山大學旁）", 0, "瓜,行", "推薦可以去，傍晚看夕陽\n瓜的同事：必去！"],
+["高雄市立美術館", "鼓山", "C21", 8, "鼓山區美術館路80號", 0, "線,友", "可以關注每個月的市集活動"],
+["唐吉訶德（大立店）", "前金", "O4", 6, "前金區五福三路57號（大立 AB 館 B1）", 0, "線"],
+["無印良品（大立店）", "前金", "O4", 6, "前金區五福三路57號（大立百貨）", 0, "線", "超大間"],
+["IKEA 高雄店", "前鎮", "C7", 3, "前鎮區中華五路1201號", 0, "線"],
+["MLD 台鋁生活商場", "前鎮", "C5", 6, "前鎮區忠勤路8號", 0, "線"],
+["永心浮島", "鼓山", "C13", 3, "鼓山區蓬萊路6之6號（大港倉七庫）", 0, "線"],
+["鸚鵡螺餐酒館", "鹽埕", "O2", 6, "鹽埕區五福四路117號", 0, "線"],
+["高雄市立圖書館總館", "前鎮", "C8", 5, "前鎮區新光路61號", 0, "線"],
+["高雄市立歷史博物館", "鹽埕", "O2", 7, "鹽埕區中正四路272號", 0, "線"],
+["阿英排骨飯", "鹽埕", "O2", 5, "鹽埕區富野路79-2號", 0, "線,租,串", "必點：排骨飯\n據說一定要現吃"],
+["Moon 月鯉灣景觀咖啡廳（鼓山店）", "鼓山", "O1", 8, "鼓山區濱海一路109-1號", 0, "線", "飲料便宜又可以坐很久看海"],
+["逍遙園", "新興", "O6", 5, "新興區六合一路55巷內", 0, "線"],
+["三餘書店", "新興", "O6", 2, "新興區中正二路214號", 0, "線"],
+["貓手書店", "鹽埕", "O2", 5, "鹽埕區大勇路68號2樓（2021 年資料，出發前確認）", 0, "線"],
+["內惟藝術中心", "鼓山", "C21", 3, "鼓山區馬卡道路329號", 0, "線"],
+["海音館（高雄流行音樂中心）", "鹽埕", "C11", 3, "鹽埕區真愛路1號", 0, "線"],
+["高雄市電影館", "鹽埕", "C11", 5, "鹽埕區河西路10號", 0, "線", "常播一些老片很讚"],
+["新崛江商圈", "新興", "R9", 2, "新興區五福二路與中山一路口一帶", 0, "線", "光南、天天來、社長大人都在這一帶"],
+["左營見城館", "左營", "TRA", 12, "左營區龜山巷157-2號", 0, "線"],
+["福州小館（果貿社區）", "左營", "TRA", 20, "左營區果峰街34號（也可從巨蛋站轉公車）", 0, "線"],
+["再見捌捌陸臺灣眷村文化園區", "左營", "TRA", 15, "左營區明德新村一帶", 0, "線"],
+["棧貳庫 KW2（文化遊艇）", "鼓山", "C13", 3, "鼓山區蓬萊路17號（七賢三路底）", 0, "線", "遊船、渡輪從棧貳庫旁碼頭出發"],
+["紅毛港文化園區", "小港", "HM", 0, "小港區南星路2808號", 0, "線", "看大船入港"],
+["壽山動物園", "鼓山", "SS", 0, "鼓山區萬壽路350號", 0, "線"],
+["旗津", "旗津", "QJ", 0, "旗津區廟前路（旗津老街）", 0, "線"],
+["巨蛋商圈（漢神巨蛋）", "左營", "R14", 2, "左營區博愛二路777號", 0, "線"],
+["壽山情人觀景台", "鼓山", "SS", 0, "鼓山區忠義路30號", 0, "線"],
+["喫茶一二三亭", "鼓山", "C14", 5, "鼓山區鼓元街4號2樓", 0, "線"],
+["金馬賓館當代美術館", "鼓山", "C16", 5, "鼓山區鼓山一路111號", 0, "線"],
+["小堤咖啡", "鹽埕", "O2", 5, "鹽埕區鹽埕街40巷10號", 0, "線"],
+["桂桃嬤販麵洋行", "鹽埕", "C12", 4, "鹽埕區大義街99號", 0, "線"],
+["佛陀紀念館", "大樹", "FG", 0, "大樹區統嶺路1號", 0, "線", "非市區但很推"],
+["鳳鳴亭飲食店", "左營", "TRA", 8, "左營區埤子頭路29巷17號", 0, "左", "自己做的粉腸，從小吃到大"],
+["龍虎塔", "左營", "TRA", 10, "左營區蓮潭路（蓮池潭）", 0, "左", "打卡"],
+["左營孔子廟", "左營", "R16", 12, "左營區蓮潭路400號", 0, "左", "打卡"],
+["迪咖啡", "左營", "R14", 7, "巨蛋站附近（地址未查到，請用導航搜尋店名）", 0, "左", "手沖或特調，吃飽來這裡放慢腳步消化一下"],
+["龍華市場", "左營", "C23", 7, "左營區富國路60號一帶", 0, "友", "最近興起的好吃攤販聚集地"],
+["打狗英國領事館文化園區", "鼓山", "O1", 15, "鼓山區蓮海路20號", 0, "友,行,瓜", "紅磚古蹟＋西子灣海景，待到夕陽最美；園區內有古典玫瑰園英式下午茶（要買票入園）\n開放約 10:00–19:00，週一公休（出發前確認）\n全票 99 元，學生和高雄市民 49 元，門票可在園區內消費折抵\n山上官邸和山下領事館有古道相連，兩邊入口都能進\n瓜的同事：必去！"],
+["7-ELEVEN 瑞賢門市（SNOOPY 主題）", "新興", "R10", 8, "新興區民族二路90號", 0, "友"],
+["7-ELEVEN 重惠門市（寶可夢主題）", "左營", "R15", 20, "左營區華夏路1152號（2023 年資料，出發前確認）", 0, "友"],
+["阿綿麻糬", "鹽埕", "O2", 5, "鹽埕區新樂街198-27號", 0, "租,友", "帶伴手禮的好地方"],
+["上海生煎湯包", "三民", "R12", 18, "三民區熱河一街208號", 0, "租"],
+["猜心泡芙", "苓雅", "O7", 5, "苓雅區泰順街60號", 0, "租"],
+["黃埔新村", "鳳山", "O14", 20, "鳳山區黃埔新村", 0, "友"],
+["藝菓 Art Sweet 和菓子下午茶", "左營", "R13", 15, "左營區華夏路568號（電話／LINE 0910-321-057）", 0, "友", "週五、六 14:00–17:00；週一至週四需預約；週日公休\n下午茶套餐：季節上生菓子 1 顆＋60 元茶品一壺，250／240 元；季節錦玉羹（開火菓子）套餐 230 元"],
+["小溝頂水果店（手工湯圓）", "岡山", "RK1", 15, "岡山區開元街84號", 0, "友", "手工「干貝湯圓」，冰的加剉冰、熱的是桂圓湯，大碗 60 元\n12:30–22:00，湯圓 13:30 後才有，只賣 10 月底到隔年 3 月\n冬至前後排很長；煮好一小時內最好吃"],
+["鹽埕鴨肉意麵", "鹽埕", "O2", 5, "鹽埕區大智路126號", 0, "巷,友"],
+["步道咖啡館 Cafe Strada", "苓雅", "R10", 3, "苓雅區中正二路67號", 0, "友", "「一間閱讀的咖啡館」，1998 年左右開的老屋咖啡館，有老家具、店主的藏書和黃色燈光\n招牌：肉桂暖暖咖啡、瑪黑兄弟茶配自製提拉米蘇、蒜香培根辣味義大利麵"],
+["旗魚食製所", "鹽埕", "O2", 6, "鹽埕區新樂街213號之19", 0, "友", "可以喝咖啡的台式下午茶\n早上賣魚漿，下午現炸甜不辣和旗魚黑輪"],
+["阿囉哈滷味", "鹽埕", "O2", 3, "鹽埕區大仁路156號", 0, "友", "開店 60–70 年的老店"],
+["明月豆腐", "三民", "C28", 10, "三民區建工路242號（電話 0928-171-918）", 0, "友", "被稱為「高雄最美豆腐店」，非基改黃豆每天現做\n伴手禮買豆腐餅乾（原味、梅粉、椒鹽，芥末限量）；現場必買現炸軟油豆腐、豆包捲、豆漿\n週二至週日 07:00–13:00，週一公休，早點去"],
+["蘇老爺古味創新館", "鳥松", "NS", 0, "鳥松區仁勇路181號", 0, "友,瓜", "花生麥芽糖，堅持用原物料、不加添加物；第二代姊弟經營的高雄在地伴手禮\n營業到 18:00，官網 yayasu.com.tw\n瓜的同事：超多人愛"],
+["愛河愛之船", "前金", "O4", 8, "愛之船國賓站（前金區河東路176號對面，國賓飯店旁河岸）", 0, "友,行", "航程約 25 分鐘，營運 15:00–22:00，約每 30 分鐘一班，白天晚上都有\nKlook 約 130 元（現場全票 150、學生 120）；Klook 憑證到國賓站換票，不用排現場買票\n導覽只有中文；天候不佳可能停航\n會看到 85 大樓"],
+["旗津燈塔（高雄燈塔）", "旗津", "QJ", 0, "旗津旗后山頂（從旗津老街走登山步道約 10 多分鐘）", 0, "瓜,行", "瓜的同事：適合勤勞的人爬，燈塔蠻美的；五點多去可以看夕陽，接著看夜景，上面有咖啡廳可以發呆\n全台唯一夜間開放的燈塔，看得到 85 大樓和高流"],
+["東港鎮海宮（七王爺）", "東港", "DG", 0, "屏東縣東港鎮鎮海路42-5號", 0, "行", "主祀蘇府七代巡（七王爺），以靈籤聞名；東港迎王祭最後的燒王船就在旁邊的鎮海公園\n【12/24 一到就去】08:50 到左營 → 先寄行李 → 搭 09:30（10:30 到東琉線碼頭，這班會繞鹽琉線）或 10:00（10:50 到）\n【回程到左營】東琉線碼頭 13:13 → 14:03、14:13 → 15:13、15:13 → 16:03、16:43 → 17:43\n【若排在 12/26 回台北前】官網提醒假日會塞車誤點，建議高鐵前 2–3 小時就上車，所以最晚搭東琉線碼頭 15:13 那班（16:03 到左營），趕 18:55 的高鐵比較安心\n車資：官網列現金 61 元、電子票證 53 元（未註明全／半票，現場為準）；時刻以台灣好行官網為準"],
+["金聖春活海產", "旗津", "QJ", 0, "旗津區中洲巷68之22號（中洲渡輪站旁，電話 07-571-3603）", 0, "瓜", "瓜的同事：推！她們全家一個月去兩、三次\n推薦金瓜米粉、花椰菜乾；蝦蛄很好吃，比龍蝦便宜\n可以選大小跟份量；先到櫃檯挑海鮮秤重再說料理方式\n營業 11:00–14:30、17:00–21:00；只收現金，假日人很多\n招牌還有螃蟹粥；隔壁是另一間名店海濱海產\n交通：西子灣搭渡輪到旗津後要再往南移動，或從前鎮搭中洲渡輪（班次較少）"],
+["火星糖（中央公園店）", "新興", "R9", 1, "新興區中山一路14-1號（捷運中央公園站 3 號出口，電話 07-231-3331）", 0, "瓜", "瓜的同事：吃過一顆，覺得蠻好吃\n官網門市時間 13:00–21:00，每天營業\n焦糖牛奶糖包夏威夷豆、杏仁果；門市也賣霜淇淋，還有高雄限定禮盒"],
+["丸浜霜淇淋 Wanbing Maruhama", "鼓山", "O1", 6, "鼓山區麗雄街27-1號（往鼓山渡輪站的路上，飲料店旁）", 0, "瓜", "在西子灣很多人愛；一天兩個口味，每天在 IG @wanbing_maruhama 公布\n很大隻，兩個人可以吃一隻"],
+["御典茶", "鼓山", "C14", 2, "鼓山區鼓元街38號（電話 07-531-6618）", 0, "100,友", "招牌蒙古鮮奶茶：普洱加一整罐光泉鮮奶，約 60 元；美人鮮奶茶也很多人點\n飲料不加冰，加粉角或珍珠不加價（12:00 後才有，每天只供應其中一種）\n11:00–22:00，週三或每月店休見臉書；往鼓山渡輪站的路上，可以買了再搭船去旗津"],
+["大溝頂虱目魚米粉湯", "鹽埕", "O2", 4, "鹽埕區新樂街198-38號（電話 07-521-4919）", 0, "100,串", "必點：虱目魚肚米粉湯\n每天 05:30–13:30，早上去"],
+["哈瑪星黑旗魚丸大王", "鼓山", "O1", 4, "鼓山區鼓波街27-7號（電話 07-521-0948）", 0, "串", "必點：綜合魚丸湯\n約 10:30–20:00（2019 年資料，出發前確認）"],
+["君腿庫飯", "三民", "R11", 12, "三民區漢口街103號", 0, "串", "必點：腿庫飯\n每天 10:30–19:00，開門沒多久就排隊"],
+["鹽埕吳家金桔豆花", "鹽埕", "O2", 5, "鹽埕區富野路70號（電話 0916-247-956）", 0, "串", "必點：金桔豆花"],
+["自強夜市", "苓雅", "C10", 8, "苓雅區自強三路、苓雅二路一帶", 0, "串", "必吃：南豐魯肉飯＋獅子頭、正牌白糖粿\n約 17:00–01:00，各攤時間不一"],
+["六合夜市", "新興", "R10", 2, "新興區六合二路（美麗島站 11 號出口）", 0, "串", "必吃：莊記海產粥、烤肉之家香腸大腸、方記水餃\n在地人覺得六合比較多觀光客"],
+["真愛台灣紅茶", "左營", "R14", 12, "左營區新上里裕誠路378-3號", 0, "瓜", "佳芸推薦；Google 評分 4.5\n週五 09:00 開始營業（其他天時間出發前確認）；可外帶、內用"],
+["海慶澎湖海鮮", "前鎮", "R7", 15, "前鎮區光華二路286號（電話 07-716-8855）", 0, "友", "網友（BTS 高雄六天五夜）：墨魚炒飯＋透抽好新鮮\n11:30–14:00、17:00–21:00；海鮮從澎湖來"],
+["鴻賓牛排館", "前金", "R9", 6, "前金區中華三路23-4號2樓（中央公園旁，電話 07-271-8156）", 0, "友", "網友（BTS 高雄六天五夜）：好吃的肉配上洋蔥辣椒，很特別\n11:30–14:00、17:30–21:00"],
+["朱爺爺QQ蛋地瓜球", "前鎮", "R7", 4, "前鎮區復興三路129-7號（勞工公園旁）", 0, "友", "網友（BTS 高雄六天五夜）：1 顆 1 元超佛，傳統地瓜球好讚\n週二至五 12:00–18:30、週六日 10:30–18:30，週一休"],
+["阿蘭古早味", "新興", "R10", 6, "新興區南華路40-32號（南華商圈）", 0, "友", "網友（BTS 高雄六天五夜）：好愛豬雜湯、豬血湯，好大碗\n06:30–14:00，週一休"],
+["壹捌迷你土雞鍋", "鹽埕", "C12", 6, "鹽埕區七賢三路73號", 0, "萍,行", "萍大推：之前去吃過一次，很好吃！\n個人土雞小火鍋，一人一鍋約 175–215 元：麻油雞、蒜頭雞、剝皮辣椒雞、蛤仔雞等\n另有醬燒燜雞（乾炒）255 元、雞腿湯麵、高麗菜、蔥仔蛋\n外送平台列 17:00–21:50（內用時間出發前確認）"]
+];
+const CATS=["早餐", "台式小吃", "台菜熱炒", "中港式", "日式", "韓式", "東南亞", "西式餐酒", "火鍋燒肉", "甜點冰品", "飲料", "夜市", "咖啡廳", "伴手禮", "景點逛街", "景點體驗"];
+const CAT={"興隆居": "早餐", "咕嚕咕嚕家（成功創始店）": "早餐", "老江紅茶牛奶（南台總店）": "早餐", "寬來順早餐店": "早餐", "六姐傳統飯糰特製蛋餅": "早餐", "昭明海產家庭料理": "台菜熱炒", "永筵小館": "台菜熱炒", "六合夜市莊記海產粥": "台菜熱炒", "小燉食室": "台菜熱炒", "貳哥食堂": "台菜熱炒", "舊市羊肉": "台菜熱炒", "湖東牛肉館": "台菜熱炒", "台南旺": "台菜熱炒", "冬瓜與胖子": "台菜熱炒", "七美望安海產店": "台菜熱炒", "厚得福湯包": "中港式", "北平楊寶寶蒸餃": "中港式", "盛福雲吞（原汾陽餛飩創始老店）": "中港式", "金溫州餛飩大王": "中港式", "黑乾溫州餛飩大王": "中港式", "香港發財燒臘": "中港式", "蘭州現拉麵": "中港式", "林桑の湯餡餅": "中港式", "鮨毅": "日式", "國秀食堂（國秀小吃專門店）": "日式", "龍鶴家": "日式", "渣壽司（金鼎旗艦店）": "日式", "幕府壽司（英雄店）": "日式", "不老壽司（立文店）": "日式", "大韓食堂": "韓式", "首爾韓國食堂": "韓式", "韓月食堂（大順店）": "韓式", "泰元 THAIYUAN": "東南亞", "阿香的廚房 Ibu Kitchen": "東南亞", "阿蓮河粉": "東南亞", "BITCH Fry-Fry": "東南亞", "東泰鮮": "東南亞", "快義點 PrestoPasta": "西式餐酒", "漩渦 Mess Up 餐酒館": "西式餐酒", "ARTHOUSE 畫坊 西子灣": "西式餐酒", "牛老大涮牛肉（高雄總店）": "火鍋燒肉", "碳佐麻里精品燒肉（高雄時代店）": "火鍋燒肉", "茶六燒肉堂（博愛店）": "火鍋燒肉", "中堂燒肉": "火鍋燒肉", "巴堂蜂蜜蛋糕": "甜點冰品", "五十年杏仁茶": "甜點冰品", "渡船頭海之冰": "甜點冰品", "吳寶春麥方店（高雄店）": "甜點冰品", "正牌白糖粿": "甜點冰品", "陳 50 年老店老牌白糖粿": "甜點冰品", "老周冷熱飲": "甜點冰品", "鄧家粉圓冰": "甜點冰品", "朝林冰果室": "甜點冰品", "三冠王芋冰城": "甜點冰品", "甲仙小奇芋冰老店": "甜點冰品", "樺達奶茶（鹽埕總店）": "飲料", "鄭老牌木瓜牛奶": "飲料", "香茗茶行（香茗奶茶）": "飲料", "中崙（青年）夜市": "夜市", "北港蔡三代筒仔米糕": "台式小吃", "鴨肉珍": "台式小吃", "港園牛肉麵": "台式小吃", "阿進切仔麵": "台式小吃", "冬粉王": "台式小吃", "鴨肉本": "台式小吃", "郭家肉粽": "台式小吃", "堀江麵": "台式小吃", "前金肉燥飯": "台式小吃", "米院子油飯": "台式小吃", "春蘭割包": "台式小吃", "阿霞燒肉飯": "台式小吃", "柏弘肉燥・過魚湯": "台式小吃", "老二腿庫飯": "台式小吃", "菜粽李": "台式小吃", "苓雅油煎肉圓": "台式小吃", "侯記鴨肉飯": "台式小吃", "良佳豬腳": "台式小吃", "弘記肉燥飯舖": "台式小吃", "三牛牛肉麵": "台式小吃", "橋仔頭黃家肉燥飯（總店）": "台式小吃", "廖記米糕": "台式小吃", "鳳邑麵線": "台式小吃", "老牌周燒肉飯": "台式小吃", "橋邊香腸攤": "台式小吃", "秀明豬心冬粉": "台式小吃", "旗山紅糟肉": "台式小吃", "美濃林家粄條": "台式小吃", "秀宜粄條": "台式小吃", "月娥鴨肉": "台式小吃", "正宗鴨肉飯": "台式小吃", "小暫渡米糕四神湯": "台式小吃", "肉粽泰": "台式小吃", "小西門燉肉飯": "台式小吃", "南豐滷肉飯": "台式小吃", "鴨肉和": "台式小吃", "大圓環三代春捲": "台式小吃", "大木櫥滷味": "台式小吃", "成男生碗粿肉粽店": "台式小吃", "旗山郭家當歸鴨": "台式小吃", "洪家當歸鴨": "台式小吃", "老爺麵線臭豆腐": "台式小吃", "麵Power 鍋燒意麵（復興創始店）": "台式小吃", "華喜控肉飯": "台式小吃", "尚芳土魠魚羹": "台式小吃", "順治杏仁茶": "甜點冰品", "港仔大佬（之籠的傳人）": "中港式", "一品鴨莊": "台式小吃", "吳家豬血大腸湯": "台式小吃", "花小豬正宗韓式烤肉": "韓式", "金聯發奶茶": "飲料", "牛老二牛肉麵館（興中本店）": "台式小吃", "清溪小吃部": "台式小吃", "瑞竹老店肉圓": "台式小吃", "株式串社": "日式", "夜葉食堂（建工店）": "日式", "義·食光": "西式餐酒", "古早味碳烤": "台式小吃", "約翰碳烤三明治": "早餐", "宗藥燉排骨（光華藥膳排骨）": "台式小吃", "五甲蝦米飯": "台式小吃", "六合鐵板沙威瑪": "台式小吃", "庄腳囝仔雞肉飯（前鎮店）": "台式小吃", "港都牛肉麵": "台式小吃", "鍋富城鍋燒專賣（瑞隆店）": "台式小吃", "UNCLE SHAWN 燒肉餐酒館": "火鍋燒肉", "Phở Wild 越野河粉（左營店）": "東南亞", "黃記小南碗粿": "台式小吃", "Her呷雞蛋糕": "甜點冰品", "龍泰（原泰泰我要小港店）": "東南亞", "科工館「印象深刻」電腦刻印體驗": "景點體驗", "三和瓦窯 DIY 體驗（Klook）": "景點體驗", "萬興宮": "景點體驗", "三鳳宮": "景點體驗", "玉皇宮": "景點體驗", "聖誕生活節・中央公園（12/19–12/27）": "景點體驗", "高流聖誕趴・高雄流行音樂中心": "景點體驗", "夢時代 Purple Wish 聖誕樹": "景點體驗", "漢神巨蛋 酷洛米聖誕樹": "景點體驗", "衛武營北廣場 聖誕月市集": "景點體驗", "瑞豐夜市": "夜市", "駁二藝術特區": "景點體驗", "西子灣": "景點體驗", "高雄市立美術館": "景點逛街", "唐吉訶德（大立店）": "景點逛街", "無印良品（大立店）": "景點逛街", "IKEA 高雄店": "景點逛街", "MLD 台鋁生活商場": "景點逛街", "永心浮島": "西式餐酒", "鸚鵡螺餐酒館": "西式餐酒", "高雄市立圖書館總館": "景點逛街", "高雄市立歷史博物館": "景點逛街", "阿英排骨飯": "台式小吃", "Moon 月鯉灣景觀咖啡廳（鼓山店）": "咖啡廳", "逍遙園": "景點逛街", "三餘書店": "景點逛街", "貓手書店": "景點逛街", "內惟藝術中心": "景點逛街", "海音館（高雄流行音樂中心）": "景點逛街", "高雄市電影館": "景點逛街", "新崛江商圈": "景點逛街", "左營見城館": "景點逛街", "福州小館（果貿社區）": "中港式", "再見捌捌陸臺灣眷村文化園區": "景點逛街", "棧貳庫 KW2（文化遊艇）": "景點逛街", "紅毛港文化園區": "景點逛街", "壽山動物園": "景點逛街", "旗津": "景點逛街", "巨蛋商圈（漢神巨蛋）": "景點逛街", "壽山情人觀景台": "景點逛街", "喫茶一二三亭": "咖啡廳", "金馬賓館當代美術館": "景點逛街", "小堤咖啡": "咖啡廳", "桂桃嬤販麵洋行": "台式小吃", "佛陀紀念館": "景點逛街", "鳳鳴亭飲食店": "台式小吃", "龍虎塔": "景點逛街", "左營孔子廟": "景點逛街", "迪咖啡": "咖啡廳", "龍華市場": "景點逛街", "打狗英國領事館文化園區": "景點體驗", "7-ELEVEN 瑞賢門市（SNOOPY 主題）": "景點逛街", "7-ELEVEN 重惠門市（寶可夢主題）": "景點逛街", "阿綿麻糬": "甜點冰品", "上海生煎湯包": "中港式", "猜心泡芙": "甜點冰品", "黃埔新村": "景點逛街", "皮克斯世界巡迴展 Mundo Pixar（12/18–2027/4/18）": "景點逛街", "李家圓仔湯（圓仔冰）": "甜點冰品", "藝菓 Art Sweet 和菓子下午茶": "甜點冰品", "小溝頂水果店（手工湯圓）": "甜點冰品", "鹽埕鴨肉意麵": "台式小吃", "步道咖啡館 Cafe Strada": "咖啡廳", "旗魚食製所": "台式小吃", "阿囉哈滷味": "台式小吃", "明月豆腐": "伴手禮", "蘇老爺古味創新館": "伴手禮", "愛河愛之船": "景點體驗", "旗津燈塔（高雄燈塔）": "景點體驗", "金聖春活海產": "台菜熱炒", "火星糖（中央公園店）": "伴手禮", "丸浜霜淇淋 Wanbing Maruhama": "甜點冰品", "高雄婆婆冰（創始店）": "甜點冰品", "御典茶": "飲料", "東港鎮海宮（七王爺）": "景點體驗", "大溝頂虱目魚米粉湯": "台式小吃", "哈瑪星黑旗魚丸大王": "台式小吃", "君腿庫飯": "台式小吃", "鹽埕吳家金桔豆花": "甜點冰品", "自強夜市": "夜市", "六合夜市": "夜市", "真愛台灣紅茶": "飲料", "海慶澎湖海鮮": "台菜熱炒", "鴻賓牛排館": "西式餐酒", "朱爺爺QQ蛋地瓜球": "甜點冰品", "阿蘭古早味": "台式小吃", "壹捌迷你土雞鍋": "火鍋燒肉"};
+const ROUTES=[["冷氣吹到飽線", "在地人路線推薦", [["高美館", "高雄市立美術館"], ["大立商圈（唐吉軻德、超大無印）", "大立"], ["IKEA", "IKEA"], ["台鋁", "台鋁"], ["餐酒館（永心浮島、上癮、鸚鵡螺）", "西式餐酒"]]], ["小資零用錢好有線", "在地人路線推薦", [["高雄市總圖", "圖書館"], ["老江紅茶", "老江"], ["批發街、奶茶街", ""], ["歷史博物館", "歷史博物館"], ["鴨肉本、阿英排骨飯", "鹽埕"], ["月鯉灣景觀咖啡廳（飲料便宜，可以坐很久看海）", "月鯉灣"]]], ["文青跑咖線", "在地人路線推薦", [["逍遙園", "逍遙園"], ["三餘書店、貓手書店", "書店"], ["內惟藝術中心", "內惟"], ["海音中心（海邊的卡夫卡、爵式）", "海音"], ["高雄市電影館（常播老片）", "電影館"]]], ["迷妹買買買線", "在地人路線推薦", [["首爾食堂、熊巴吐司", "首爾"], ["新崛江商圈（光南、天天來、社長大人）", "新崛江"], ["瑞豐商圈", "瑞豐"]]], ["特殊體驗線", "在地人路線推薦", [["左營見城館", "見城館"], ["果貿社區（福州小館、山東萊陽）", "果貿"], ["再見捌捌陸眷村文化園區", "捌捌陸"], ["棧二庫文化遊艇", "棧貳庫"], ["紅毛港文化園區看大船入港", "紅毛港"]]], ["E 人愛熱鬧線", "在地人路線推薦", [["丹丹漢堡", ""], ["壽山動物園", "壽山動物園"], ["旗津", "旗津"], ["巨蛋商圈", "巨蛋商圈"], ["壽山觀景台", "觀景台"]]], ["獨旅療癒線", "在地人路線推薦", [["喫茶一二三亭", "一二三亭"], ["金馬賓館", "金馬賓館"], ["小堤咖啡、桂桃嬤販麵洋行", "小堤"], ["駁二藝術特區（晚上更 chill）", "駁二"]]], ["舊左營一日遊", "帶外地朋友體驗在地生活", [["盛福雲吞", "盛福"], ["鳳鳴亭（自製粉腸）", "鳳鳴亭"], ["福生水果冰（酪梨布丁牛奶、木瓜牛奶）", ""], ["龍虎塔打卡", "龍虎塔"], ["左營孔子廟打卡", "孔子廟"], ["迪咖啡（巨蛋站步行 7 分）", "迪咖啡"], ["還有體力就逛瑞豐夜市", "瑞豐"]]]];
+const SRC={'100':'必吃100','巷':'巷子內TOP100','蔡':'蔡忠穎推薦','私':'私藏筆記','在':'在地人推薦','行':'行程候選','瓜':'瓜的同事推薦','串':'Threads 必點清單','萍':'萍大推','線':'在地人路線推薦','左':'舊左營一日遊推薦','租':'租車行老闆娘清單','友':'網友推薦'};
+const TRIPX=['壹捌迷你土雞鍋'];
+const GIFT=['巴堂蜂蜜蛋糕','明月豆腐','蘇老爺古味創新館','火星糖（中央公園店）'];
+const STAR=['巴堂蜂蜜蛋糕'];
+const SPOT=['景點體驗','景點逛街'];
+const ORDER=['QJ','SS','O1','C14','C13','C12','O2','C16','C17','C11','O4','R10','O6','O7','O10','O11','O12','O13','O14','R9','R8','R7','R6','R5','R3','HM','C7','C8','C10','C5','C2','C33','R11','R12','C26','C28','C30','C21','C22','C23','R13','R14','R15','R16','TRA','R19','R22A','RK1','HN','QS','MN','JX','DS','FG','NS','DG'];
+
+const shops=D.map((r,i)=>({id:i,name:r[0],dist:r[1],st:r[2],walk:r[3],addr:r[4],bib:!!r[5],src:r[6].split(','),note:r[7]||'',cat:CAT[r[0]]||'台式小吃',star:STAR.includes(r[0])}));
+const byStation={};for(const s of shops)(byStation[s.st]??=[]).push(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('sub').textContent=`${shops.filter(s=>!SPOT.includes(s.cat)).length} 間店、${shops.filter(s=>SPOT.includes(s.cat)).length} 個景點，依最近的捷運、輕軌、台鐵站分組；其中 ${shops.filter(s=>s.bib).length} 間是 2026 必比登。`;
+
+/* ---------- map ---------- */
+const svg=document.getElementById('map');
+const p=(x,y)=>`${x.toFixed(1)},${y.toFixed(1)}`;
+let g='';
+g+=`<ellipse cx="${E.cx}" cy="${E.cy}" rx="${E.rx}" ry="${E.ry}" fill="none" stroke="var(--lrt)" stroke-width="5"/>`;
+g+=`<line x1="210" y1="14" x2="210" y2="560" stroke="var(--red)" stroke-width="7" stroke-linecap="round"/>`;
+g+=`<line x1="-8" y1="318" x2="402" y2="318" stroke="var(--org)" stroke-width="7" stroke-linecap="round"/>`;
+g+=`<line x1="132" y1="150" x2="210" y2="162" stroke="var(--tra)" stroke-width="3" stroke-dasharray="5 4"/>`;
+g+=`<path d="M210 162 C 280 160, 300 110, 340 96 L 392 64 M340 96 L392 128" fill="none" stroke="var(--far)" stroke-width="3" stroke-dasharray="5 4"/>`;
+g+=`<path d="M362 318 L400 410" fill="none" stroke="var(--far)" stroke-width="3" stroke-dasharray="5 4"/><path d="M0 318 L-30 390 M30 290 L-30 250 M210 548 L150 548 M210 112 L120 84" fill="none" stroke="var(--far)" stroke-width="3" stroke-dasharray="5 4"/><path d="M210 226 L300 200" fill="none" stroke="var(--far)" stroke-width="3" stroke-dasharray="5 4"/><path d="M210 22 L300 22" fill="none" stroke="var(--far)" stroke-width="3" stroke-dasharray="5 4"/>`;
+g+=`<text x="214" y="574" style="fill:var(--mute)">往機場</text>`;
+g+=`<text x="-36" y="590" style="fill:var(--mute)">示意圖，未按實際比例</text>`;
+const lab={RK1:'r',R22A:'r',R19:'r',R14:'r',R13:'r',R12:'r',R11:'r',R10:'r-up',R9:'r',R8:'r',O1:'b',DG:'t',NS:'r',C7:'r',C8:'b',C12:'l',C13:'l',R16:'r',R15:'r',O14:'l',SS:'t',QJ:'b',FG:'t',HM:'b',O7:'t',O10:'b',R10:'l-up',DS:'b',R6:'r',R7:'r',R5:'r',R3:'r',C17:'l',C14:'t',C21:'l',C22:'l',C26:'l',C33:'r',C30:'r',DS:'b',O2:'b',O4:'b',O6:'b',O11:'t',O12:'b',O13:'t',C16:'l',C23:'l',C28:'r',C2:'r',C5:'b',C10:'l',C11:'l',TRA:'t',QS:'l',MN:'t',JX:'b',HN:'t'};
+for(const k of ORDER){
+  const s=S[k],n=(byStation[k]||[]).length;if(!n)continue;
+  const r=Math.min(6+n*1.4,15);
+  let tx=s.x+r+4,ty=s.y+4,an='start';const L=lab[k];
+  if(L==='l'){tx=s.x-r-4;an='end'}else if(L==='b'){tx=s.x;ty=s.y+r+13;an='middle'}else if(L==='t'){tx=s.x;ty=s.y-r-5;an='middle'}else if(L==='r-up'){ty=s.y-r-3}else if(L==='l-up'){tx=s.x-r-4;ty=s.y-r-3;an='end'}
+  g+=`<g class="st" tabindex="0" role="button" data-st="${k}" aria-label="${esc(s.n)}，${n} 間店">`+
+     `<circle class="dot" cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${r}" fill="var(--card)" stroke="${COL[s.l]}" stroke-width="3"/>`+
+     `<text x="${s.x.toFixed(1)}" y="${(s.y+4).toFixed(1)}" text-anchor="middle" style="font-weight:700;font-size:${n>9?10:11}px;stroke-width:0">${n}</text>`+
+     `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${an}">${esc(s.n)}</text></g>`;
+}
+svg.innerHTML=g;
+
+/* ---------- list ---------- */
+const CH=[['all','全部'],['bib','必比登'],['red','紅線'],['org','橘線'],['lrt','輕軌'],['tra','台鐵 / 轉乘'],['note','有私藏筆記'],['star','★ 星號']];
+let filt='all',station=null,cat='';
+try{const f=localStorage.getItem('khf');if(f&&CH.some(c=>c[0]===f))filt=f}catch(e){}
+const chips=document.getElementById('chips');
+const drawChips=()=>{chips.innerHTML=CH.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${filt===k&&!station}">${t}</button>`).join('')+(station?`<button class="chip" data-f="clear" aria-pressed="true">${esc(S[station].n)} ✕</button>`:'')};
+const q=document.getElementById('q'),list=document.getElementById('list'),count=document.getElementById('count');
+const gmap=s=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name+' 高雄 '+s.addr.replace(/（.*?）/g,''));
+function match(s){
+  if(station&&s.st!==station)return false;
+  if(cat&&s.cat!==cat)return false;
+  const L=S[s.st].l;
+  if(!station){
+    if(filt==='bib'&&!s.bib)return false;
+    if(filt==='note'&&!s.note)return false;
+    if(filt==='star'&&!s.star)return false;
+    if(['red','org','lrt'].includes(filt)&&L!==filt)return false;
+    if(filt==='tra'&&!(L==='tra'||L==='far'))return false;
+  }
+  const t=q.value.trim().toLowerCase();
+  if(t){const h=(s.name+s.cat+s.dist+s.addr+S[s.st].n+s.note).toLowerCase();if(!t.split(/\s+/).every(w=>h.includes(w)))return false}
+  return true;
+}
+const catEl=document.getElementById('cats');
+const drawCats=()=>{catEl.innerHTML=['',...CATS].map(c=>`<button class="chip sm" data-c="${c}" aria-pressed="${cat===c}">${c?esc(c)+' '+shops.filter(x=>x.cat===c).length:'所有分類'}</button>`).join('')};
+catEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;render()});
+function render(){
+  drawChips();drawCats();
+  let html='',tot=0;
+  for(const k of ORDER){
+    const arr=(byStation[k]||[]).filter(match).sort((a,b)=>a.walk-b.walk);if(!arr.length)continue;tot+=arr.length;
+    const s=S[k];
+    html+=`<section class="group" id="st-${k}"><div class="gh"><span class="code" style="background:${COL[s.l]}">${esc(s.c)}</span><h2>${esc(s.n)}${s.l==='far'?'':' 站'}</h2><small>${LN[s.l]} · ${arr.length} 間</small></div>`;
+    if(s.how)html+=`<p class="how">${esc(s.how)}</p>`;
+    html+=`<div class="shops">`+arr.map(x=>`<article class="shop${x.star?' starred':''}"><div class="top"><h3>${x.star?'<span class="star" aria-label="星號推薦">★</span> ':''}${esc(x.name)}</h3><span class="walk" style="color:${COL[s.l]}">${x.walk?`步行約 ${x.walk} 分`:'需轉乘'}</span></div>`+
+      `<div class="meta">${esc(x.addr)}</div>`+
+      `<div class="tags"><span class="tag cat">${esc(x.cat)}</span>${x.bib?'<span class="tag bib">必比登</span>':''}<span class="tag">${esc(x.dist)}區</span>${x.src.map(c=>`<span class="tag">${esc(SRC[c]||c)}</span>`).join('')}</div>`+
+      (x.note?`<p class="note">${esc(x.note)}</p>`:'')+
+      `<a class="go" href="${gmap(x)}" target="_blank" rel="noopener">導航（Google 地圖）</a></article>`).join('')+`</div></section>`;
+  }
+  list.innerHTML=html||'<p class="empty">沒有符合的店，換個關鍵字試試。</p>';
+  count.textContent=`顯示 ${tot} 間`;
+}
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;if(f==='clear'){station=null}else{filt=f;station=null;try{localStorage.setItem('khf',f)}catch(_){}}render()});
+q.addEventListener('input',render);
+const pick=k=>{station=k;q.value='';render();const el=document.getElementById('st-'+k);if(el){el.scrollIntoView({block:'start'});el.classList.add('pulse');setTimeout(()=>el.classList.remove('pulse'),3300)}};
+svg.addEventListener('click',e=>{const t=e.target.closest('.st');if(t)pick(t.dataset.st)});
+svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const t=e.target.closest('.st');if(t){e.preventDefault();pick(t.dataset.st)}}});
+render();
+
+/* ---------- trip ---------- */
+const tb=document.getElementById('tripbox');
+try{if(localStorage.getItem('khtrip')==='1')tb.open=true}catch(e){}
+tb.addEventListener('toggle',()=>{try{localStorage.setItem('khtrip',tb.open?'1':'0')}catch(e){}});
+document.getElementById('tcount').textContent=`（${shops.filter(x=>x.cat==='景點體驗'||TRIPX.includes(x.name)).length} 個）`;
+const tcard=x=>{const st=S[x.st];
+  const how=st.l==='far'?st.how:`${LN[st.l]} ${st.c} ${st.n}站，步行約 ${x.walk} 分`;
+  return `<article class="shop${x.star?' starred':''}"><div class="top"><h3>${x.star?'<span class="star">★</span> ':''}${esc(x.name)}</h3></div>`+
+  `<div class="how2" style="color:${COL[st.l]}">${esc(how)}</div>`+
+  `<div class="meta">${esc(x.addr)}</div>`+
+  (x.note?`<p class="note">${esc(x.note)}</p>`:'')+
+  `<a class="go" href="${gmap(x)}" target="_blank" rel="noopener">導航（Google 地圖）</a></article>`};
+document.getElementById('trip').innerHTML=shops.filter(x=>x.cat==='景點體驗'||TRIPX.includes(x.name)).map(tcard).join('');
+const gl=shops.filter(x=>GIFT.includes(x.name));
+document.getElementById('gift').innerHTML=gl.map(tcard).join('');
+const gb=document.getElementById('giftbox');gb.querySelector('.gc').textContent=`（${gl.length} 間）`;
+try{if(localStorage.getItem('khgift')==='0')gb.open=false}catch(e){}
+gb.addEventListener('toggle',()=>{try{localStorage.setItem('khgift',gb.open?'1':'0')}catch(e){}});
+
+/* ---------- countdown ---------- */
+const cdEl=document.getElementById('cd');
+const T0=new Date('2026-12-24T06:40:00+08:00').getTime(),T1=new Date('2026-12-26T20:40:00+08:00').getTime();
+const tick=()=>{const n=Date.now();
+  if(n<T0){let d=T0-n;const D=Math.floor(d/864e5);d%=864e5;const H=Math.floor(d/36e5);d%=36e5;const M=Math.floor(d/6e4);
+    cdEl.innerHTML=`${D}<small>天</small>${H}<small>小時</small>${M}<small>分</small>`;}
+  else if(n<T1){cdEl.textContent='高雄玩起來！';}
+  else{cdEl.textContent='旅程結束，下次見高雄';}};
+tick();setInterval(tick,30000);
+
+/* ---------- routes ---------- */
+const rb=document.getElementById('routebox');
+rb.querySelector('.rc').textContent=`（${ROUTES.length} 條）`;
+document.getElementById('routes').innerHTML=ROUTES.map(([t,by,st])=>`<div class="rt"><h3>${esc(t)}</h3><small>${esc(by)}</small><div class="stops">`+
+  st.map(([n,k],i)=>(i?'<span class="arr" aria-hidden="true">→</span>':'')+`<button class="stop" data-k="${esc(k)}" ${k?'':'disabled'}>${esc(n)}</button>`).join('')+`</div></div>`).join('');
+rb.addEventListener('click',e=>{const b=e.target.closest('.stop');if(!b||b.disabled)return;station=null;filt='all';cat='';q.value=b.dataset.k;render();document.querySelector('.controls').scrollIntoView({block:'start'})});
+try{if(localStorage.getItem('khroute')==='1')rb.open=true}catch(e){}
+rb.addEventListener('toggle',()=>{try{localStorage.setItem('khroute',rb.open?'1':'0')}catch(e){}});
+
+/* ---------- lottery ---------- */
+let mode=1,pcat='';
+const m1=document.getElementById('m1'),m2=document.getElementById('m2'),pc=document.getElementById('pickcats'),res=document.getElementById('result'),btn=document.getElementById('drawbtn'),uf=document.getElementById('useFilter');
+const drawPC=()=>{pc.innerHTML=CATS.map(c=>`<button class="chip sm pick" data-c="${c}" aria-pressed="${pcat===c}">${esc(c)}</button>`).join('')};
+const setMode=k=>{mode=k;m1.setAttribute('aria-selected',k===1);m2.setAttribute('aria-selected',k===2);pc.hidden=k!==2;if(k===2)drawPC();res.classList.remove('on');res.innerHTML=`<p class="ph">${k===1?'按「抽一間」，讓籤筒幫你決定。':'先選一個想吃的類型，再按「抽一間」。'}</p>`};
+m1.addEventListener('click',()=>setMode(1));m2.addEventListener('click',()=>setMode(2));
+pc.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pcat=b.dataset.c;drawPC()});
+const pool=()=>shops.filter(s=>(!uf.checked||match(s))&&(mode===1?!SPOT.includes(s.cat):s.cat===pcat));
+const card=x=>{const st=S[x.st];return `<p class="big">${esc(x.name)}</p><p class="sub2">${esc(x.cat)} · ${esc(st.n)}${st.l==='far'?'（需轉乘）':' 站'}${x.walk?' · 步行約 '+x.walk+' 分':''}</p>`+(x.note?`<p class="note">${esc(x.note)}</p>`:'')+`<a class="go" href="${gmap(x)}" target="_blank" rel="noopener">導航（Google 地圖）</a>`};
+let last=-1,timer=null;
+btn.addEventListener('click',()=>{
+  if(mode===2&&!pcat){res.classList.remove('on');res.innerHTML='<p class="ph">先點一個想吃的類型喔。</p>';return}
+  let P=pool();if(P.length>1)P=P.filter(x=>x.id!==last);
+  if(!P.length){res.classList.remove('on');res.innerHTML='<p class="ph">這個條件下沒有店，試試取消「只從目前篩選的結果抽」或換個類型。</p>';return}
+  const win=P[Math.floor(Math.random()*P.length)];last=win.id;
+  clearInterval(timer);res.classList.remove('on');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce||P.length<2){res.classList.add('on');res.innerHTML=card(win);btn.textContent='再抽一次';return}
+  let n=0;btn.disabled=true;
+  timer=setInterval(()=>{const r=P[Math.floor(Math.random()*P.length)];res.innerHTML=`<p class="big" style="opacity:.55">${esc(r.name)}</p>`;
+    if(++n>12){clearInterval(timer);res.classList.add('on');res.innerHTML=card(win);btn.disabled=false;btn.textContent='再抽一次'}},70);
+});
+}
+</script>
+</body>
+</html>
